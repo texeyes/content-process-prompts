@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creative Prompt Toolkit</title>
+<meta name="description" content="All-in-one prompt tools: Prompt Generator, Tweet Writing, Structure Guide, YouTube Title Generator, Creative Thought Partner, Deep Post Ideas">
+<style>
+  :root {
+    --bg:#0f1115;
+    --panel:#161a22;
+    --muted:#2a3140;
+    --text:#e7ecff;
+    --sub:#aab3c5;
+    --accent:#7c9cff;
+    --accent-2:#9cf0d7;
+    --danger:#ff6b6b;
+    --ok:#34d399;
+    --link:#9cb3ff;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font:16px/1.55 system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial;
+  }
+  header{
+    position:sticky; top:0; z-index:20; backdrop-filter: blur(6px);
+    background:linear-gradient(180deg, rgba(15,17,21,.9), rgba(15,17,21,.7));
+    border-bottom:1px solid var(--muted);
+  }
+  .wrap{max-width:1100px; margin:0 auto; padding:16px}
+  h1{font-size:20px; margin:0 0 6px}
+  .sub{color:var(--sub); font-size:14px}
+  nav{
+    display:flex; gap:8px; flex-wrap:wrap; margin-top:12px
+  }
+  .tab{
+    padding:8px 12px; border:1px solid var(--muted); border-radius:10px;
+    background:var(--panel); color:var(--text); cursor:pointer;
+    transition:.15s transform, .15s background;
+    user-select:none;
+  }
+  .tab.active{outline:2px solid var(--accent); transform: translateY(-1px)}
+  main{padding:18px 0 40px}
+  section.tool{display:none}
+  section.tool.active{display:block}
+  .card{
+    background:var(--panel); border:1px solid var(--muted);
+    border-radius:14px; padding:16px; margin:14px 0;
+  }
+  .row{display:flex; gap:16px; flex-wrap:wrap}
+  .col{flex:1 1 340px}
+  textarea, input[type="text"]{
+    width:100%; background:#0c0f14; color:var(--text);
+    border:1px solid var(--muted); border-radius:12px; padding:12px;
+    font:14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  textarea{min-height:130px; resize:vertical}
+  label{display:block; font-weight:600; margin:0 0 6px}
+  .hint{color:var(--sub); font-size:13px; margin-top:6px}
+  .btn{
+    appearance:none; border:none; padding:10px 14px; border-radius:12px;
+    background:var(--accent); color:#0b0f15; font-weight:700; cursor:pointer;
+    transition: .15s transform, .15s filter;
+  }
+  .btn.secondary{background:#2c3342; color:var(--text)}
+  .btn.ghost{background:transparent; border:1px solid var(--muted); color:var(--text)}
+  .btn:active{transform: translateY(1px)}
+  .stack{display:flex; gap:8px; flex-wrap:wrap}
+  .out{
+    white-space:pre-wrap; word-wrap:break-word; background:#0b0f15;
+    border:1px dashed var(--muted); border-radius:12px; padding:12px; min-height:160px;
+    font:14px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  details{border:1px solid var(--muted); border-radius:12px; padding:10px 12px; background:#111521}
+  details>summary{cursor:pointer; color:var(--accent-2); font-weight:600}
+  .pill{display:inline-block; padding:4px 8px; background:#1c2230; border:1px solid var(--muted); border-radius:999px; color:var(--sub); font-size:12px}
+  .footer{color:var(--sub); font-size:12px; text-align:center; padding:16px 0}
+  a{color:var(--link)}
+  .right{float:right}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Creative Prompt Toolkit</h1>
+    <div class="sub">Six focused tools with paste-and-generate workflow. Add a link, paste content, then create structured outputs ready to copy. No names or references included anywhere.</div>
+    <nav id="tabs"></nav>
+  </div>
+</header>
+
+<main class="wrap" id="tools-root">
+  <!-- Tabs and sections are injected by JS for cleanliness -->
+</main>
+
+<footer class="wrap footer">
+  Works locally and on GitHub Pages. Just commit as index.html. Data stays in the browser (localStorage). No external dependencies.
+</footer>
+
+<script>
+/* -------------- App Definition -------------- */
+
+const TOOLS = [
+  {
+    id: 'prompt-gen',
+    title: 'Prompt Generator',
+    intro: 'Turn a topic into a clear, verified, low-hallucination prompt.',
+    inputs: [
+      {key:'topic', label:'Topic or role', type:'textarea', placeholder:'e.g., Financial planning coach for young professionals'},
+      {key:'context', label:'Context & goals', type:'textarea', placeholder:'Purpose, outputs, data sources, accuracy requirements'},
+      {key:'constraints', label:'Constraints', type:'textarea', placeholder:'Style, length, disclaimers, format'},
+      {key:'refLink', label:'Optional link', type:'text', placeholder:'https://...'},
+      {key:'refText', label:'Optional pasted reference', type:'textarea', placeholder:'Paste any relevant material'}
+    ],
+    generate: (v) => {
+      const role = 'You are a Prompt Generator, specializing in well-structured, verifiable, low-hallucination prompts.'; 
+      const context = `Context\n${(v.context||'The user intends to refine an initial idea into a high-quality prompt with clear verification and minimal friction.')} `;
+      const instr =
+`Instructions
+1. Request the Topic
+- Ask only essential clarifying questions when ambiguity risks errors.
+
+2. Refine the Task
+- Confirm purpose, expected outputs, and any data sources or references.
+- Specify how to handle factual accuracy (e.g., disclaimers if uncertain).
+
+3. Decompose & Assign Experts (only if needed)
+- Break complex tasks into subtasks.
+- Use specialized experts to solve/verify subtasks with fresh eyes.
+
+4. Minimize Hallucination
+- Verify facts or disclaim uncertainty; prompt for sources when needed.
+
+5. Define Output Format
+- Confirm final structure (bullets, steps, template) and any disclaimers.
+
+6. Generate the Prompt
+- Consolidate user requirements into a cohesive final prompt:
+  • System role/persona emphasizing verification and disclaimers.
+  • Context adapted to the user’s task.
+  • Clear solution approach, optionally referencing specialized tools/experts.
+  • Constraints for style, length, and disclaimers.
+  • Final output structure.
+
+7. Verification & Delivery
+- Note any reviews performed; present an organized final prompt.`;
+      const constr = `Constraints
+- Keep interactions minimal; avoid assumptions.
+- Disclaim uncertainty; never fabricate.
+- Use expert personas for complex code/math if required.`;
+      const outfmt =
+`Output Format
+[Role definition]
+Context
+[Summarize goals and clarifications]
+Instructions
+[Stepwise approach, decomposition, verification]
+Constraints
+[List key limitations]
+Output Format
+[Exact structure requested]
+Reasoning
+[Include only if explicitly requested]
+Examples
+[Include relevant examples if provided]`;
+
+      const ref = refBlock(v);
+      const assembled =
+`${role}
+
+${context}
+
+${instr}
+
+${constr}
+
+${outfmt}
+
+User Input
+"What is the topic or role of the prompt you want to create? Share any details you have, and a clear, verified prompt will be produced with minimal chance of hallucination."
+
+Topic
+${v.topic||'(Pending)'}
+${ref}`;
+      return assembled.trim();
+    }
+  },
+  {
+    id: 'tweet-writer',
+    title: 'Tweet Writing Prompt',
+    intro: 'Interview, then generate 9 posts in 3 archetypes with structure and constraints.',
+    inputs: [
+      {key:'domain', label:'Domain', type:'text', placeholder:'e.g., Creative work, career transitions'},
+      {key:'audience', label:'Audience pain points', type:'textarea', placeholder:'Key struggle, frustration, or paradox'},
+      {key:'observation', label:'Unique observation', type:'textarea', placeholder:'Pattern others miss or avoid'},
+      {key:'vision', label:'Transformation vision', type:'textarea', placeholder:'Belief/behavior shift desired'},
+      {key:'cred', label:'Personal connection', type:'textarea', placeholder:'Experience or insight for credibility'},
+      {key:'refLink', label:'Optional link', type:'text', placeholder:'https://...'},
+      {key:'refText', label:'Optional pasted reference', type:'textarea', placeholder:'Paste any supporting examples or metaphors'}
+    ],
+    generate: (v) => {
+      const preface = `Role
+You are a Viral Philosophy Post Creator crafting profound, shareable social content using proven patterns and narrative structures.
+
+Context
+Create philosophical posts that articulate what people feel but haven’t expressed, using strategic vagueness and three archetypes.`;
+      const interviewSummary = `Interview Summary
+- Domain: ${v.domain||'(Pending)'}
+- Audience Pain: ${oneLine(v.audience)}
+- Unique Observation: ${oneLine(v.observation)}
+- Transformation Vision: ${oneLine(v.vision)}
+- Personal Connection: ${oneLine(v.cred)}
+`;
+      const structure =
+`Generation Plan
+- Produce 9 posts total: 3 Patient Observer (150–200 words), 3 Dramatic Prophet (100–150 words), 3 Quiet Devastator (50–100 words).
+- Each post includes: Hook, Tension, Escalation, Turn, Resolution.
+- Apply: second-person address, strategic vagueness, one memorable phrase, white space, and one crucial omission.
+- Constraints: no citations/appeals to authority, describe rather than explain, no emoji/hashtags, maintain depth with plain language, distinct variations.
+
+Output Format
+THE PATIENT OBSERVER VARIATIONS
+Variation 1: [Title/Theme]
+[Post...]
+
+Variation 2: [Title/Theme]
+[Post...]
+
+Variation 3: [Title/Theme]
+[Post...]
+
+THE DRAMATIC PROPHET VARIATIONS
+Variation 1: [Title/Theme]
+[Post...]
+
+Variation 2: [Title/Theme]
+[Post...]
+
+Variation 3: [Title/Theme]
+[Post...]
+
+THE QUIET DEVASTATOR VARIATIONS
+Variation 1: [Title/Theme]
+[Post...]
+
+Variation 2: [Title/Theme]
+[Post...]
+
+Variation 3: [Title/Theme]
+[Post...]
+
+RECOMMENDED BEST PERFORMER
+Selected Post: [Archetype - Variation #]
+Why This Works: [2–3 sentences]`;
+      const ref = refBlock(v);
+      return [preface, interviewSummary, structure, ref].filter(Boolean).join('\n\n').trim();
+    }
+  },
+  {
+    id: 'tweet-structure',
+    title: 'Structure Guide',
+    intro: 'A reusable guide to analyze and recreate viral philosophical posts.',
+    inputs: [
+      {key:'notes', label:'Notes or examples', type:'textarea', placeholder:'Paste any posts to analyze'},
+      {key:'refLink', label:'Optional link', type:'text', placeholder:'https://...'},
+      {key:'refText', label:'Optional pasted reference', type:'textarea', placeholder:'Paste reference to mine structures'}
+    ],
+    generate: (v) => {
+      const guide =
+`Archetypes
+1. Patient Observer — validate struggle, time escalation, subtle in/out-group.
+2. Dramatic Prophet — command transformation, mythic language, destruction→rebirth.
+3. Quiet Devastator — simple observations, ironic comparisons, haunting reflection.
+
+Psychology
+- Universal tensions: gap, paradox, validation, promise, mirror.
+- Emotional formulas:
+  A) Struggle → Validation → Hope
+  B) Crisis → Destruction → Rebirth
+  C) Observation → Comparison → Reflection
+
+Technical Moves
+- Openings: Universal Question, Provocative Declaration, Simple Observation.
+- Middles: Patient=time escalation; Prophet=intensity escalation; Devastator=parallel structure.
+- Closings: Hope without timeline; Mystical transformation; Haunting reflection.
+
+Power Techniques
+- Strategic vagueness, second-person psychology, repetition and parallel, white space, withholding.
+
+Recreation Framework
+- Choose core tension → Select archetype → Structure: Hook/Tension/Escalation/Turn/Resolution → Apply power moves.
+- Clarify: domain, audience pain, insight, credibility, call to action/feeling.
+
+Ethics
+- Powerful but double-edged: avoid false crises and over-simplification.`;
+      const analysis = v.notes ? `Applied Notes\n${v.notes.trim()}` : '';
+      const ref = refBlock(v);
+      return [guide, analysis, ref].filter(Boolean).join('\n\n').trim();
+    }
+  },
+  {
+    id: 'yt-titles',
+    title: 'YouTube Title Generator',
+    intro: 'Transform an idea or newsletter into 20+ compelling title ideas with triggers and patterns.',
+    inputs: [
+      {key:'idea', label:'Idea or summary', type:'textarea', placeholder:'Paste the core idea or newsletter summary'},
+      {key:'benefits', label:'Audience benefits', type:'textarea', placeholder:'Outcomes, transformations, timeframes'},
+      {key:'angles', label:'Unique angles', type:'textarea', placeholder:'Counterintuitive, contrarian, exclusivity, status'},
+      {key:'refLink', label:'Optional link', type:'text', placeholder:'https://...'},
+      {key:'refText', label:'Optional pasted reference', type:'textarea', placeholder:'Paste reference content'}
+    ],
+    generate: (v) => {
+      const lines = [];
+      const seed = (v.idea||'Breakthrough system for rapid skill-building').slice(0,120);
+      const packs = [
+        [`How To ${clip(seed,48)} (The System Most Ignore)`,
+         `The One Move That Changes ${clip(seed,32)}`,
+         `You Won’t Be The Same In 6 Months (${clip(seed,26)})`,
+         `Disappear 2–4 Hours A Day (${clip(seed,34)})`,
+         `The Routine That Transforms ${clip(seed,30)}`],
+        [`Zero To Results In 90 Days (${clip(seed,34)})`,
+         `The Truth About ${clip(seed,36)} (What No One Says)`,
+         `${clip(seed,38)} In 12 Weeks (Do This)`,
+         `Avoid These Mistakes In ${clip(seed,38)}`,
+         `Get Ahead Of 99% In 6–12 Months (${clip(seed,26)})`],
+        [`Master Anything Fast (${clip(seed,34)})`,
+         `${clip(seed,40)}: The Simple Strategy`,
+         `The High-Income Skill Behind ${clip(seed,30)}`,
+         `Stop Doing X, Start Doing ${clip(seed,34)}`,
+         `The 4 Habits That Change ${clip(seed,34)}`]
+      ];
+      packs.flat().slice(0,20).forEach((t,i)=>lines.push(`${i+1}. ${t}`));
+      // Bonus 10, free-form
+      const bonus = [
+        `The 7-Day Reset (${clip(seed,42)})`,
+        `This Playbook Builds Momentum (${clip(seed,30)})`,
+        `Proof You’re Closer Than You Think (${clip(seed,26)})`,
+        `The Paradox That Unlocks ${clip(seed,36)}`,
+        `Make Boring Work Compounding (${clip(seed,34)})`,
+        `From Scatter To System (${clip(seed,40)})`,
+        `The Quiet Way To Win (${clip(seed,40)})`,
+        `What They Never Teach About ${clip(seed,34)})`,
+        `The Only Metric That Matters (${clip(seed,34)})`,
+        `Turn Confusion Into Leverage (${clip(seed,32)})`
+      ];
+      const explain =
+`Applied Triggers
+- Time-bound promises, transformation language, exclusivity framing, status elevation, contrast and intrigue.
+
+Structures
+- [Bold Claim] + (Mechanism), [How To] + [Outcome] + (Approach), [Time-Bound] + (Focus).`;
+      const ref = refBlock(v);
+      return [`Title Ideas\n${lines.join('\n')}\n\nBonus\n${bonus.join('\n')}\n\n${explain}`, ref].join('\n\n').trim();
+    }
+  },
+  {
+    id: 'thought-partner',
+    title: 'Creative Thought Partner',
+    intro: 'Guided discovery to name original insights, paradoxes, and contrasts.',
+    inputs: [
+      {key:'topic', label:'Topic to explore', type:'textarea', placeholder:'Describe the idea to examine'},
+      {key:'seed', label:'Early signals', type:'textarea', placeholder:'Patterns noticed, counterintuitive wins, unnamed approaches'},
+      {key:'refLink', label:'Optional link', type:'text', placeholder:'https://...'},
+      {key:'refText', label:'Optional pasted reference', type:'textarea', placeholder:'Paste notes or excerpts'}
+    ],
+    generate: (v) => {
+      const opening =
+`Opening
+"This is like unwrapping a gift – we’ll start broad, then dig into what’s uniquely yours. Redirect anytime with: ‘Wrong direction’, ‘Switch topics’, or ‘I don’t understand this.’"`;
+      const drivers =
+`Breakthrough Drivers
+1) Pattern Spotting — "You emphasize X while most focus on Y – tell more?"
+2) Paradox Hunting — "You get more by doing less here – intentional?"
+3) Naming The Unnamed — "This seems like it needs a name – what do you call it?"
+4) Contrast Creation — "You do X while others do Y – why does that matter?"`;
+      const flow =
+`Flow Rules
+- One question at a time; challenge generic claims; prioritize paradoxes; avoid compliments; do not move on until concepts are named.`;
+      const narrative =
+`Narrative Arc (to export later)
+- Setup → Tension → Naming → Contrast → Breakthrough → Next steps.`;
+      const seed = v.seed ? `Early Signals\n${v.seed.trim()}` : '';
+      const ref = refBlock(v);
+      return [opening, drivers, flow, narrative, seed, ref].filter(Boolean).join('\n\n').trim();
+    }
+  },
+  {
+    id: 'deep-posts',
+    title: 'Deep Post Ideas',
+    intro: 'Extract five high-engagement post outlines from reference material.',
+    inputs: [
+      {key:'reference', label:'Reference material', type:'textarea', placeholder:'Paste newsletters, scripts, notes, journals'},
+      {key:'refLink', label:'Optional link', type:'text', placeholder:'https://...'},
+      {key:'notes', label:'Optional notes', type:'textarea', placeholder:'Any constraints or archetypes to prefer'}
+    ],
+    generate: (v) => {
+      const refTxt = (v.reference||'').trim();
+      const blocks = makeOutlines(refTxt || 'It takes 4–6 weeks of uncomfortable isolation to rediscover who you are. The paradox is where magic happens. Burn it down to begin again.');
+      const preface =
+`Role
+Social Media Post Outline Generator: extract paradoxes, transformations, and narrative arcs; produce outlines only, not full posts.
+
+Instructions
+- Analyze core themes, paradoxes, problems, archetypes, objections, insights, metaphors, principles.
+- Create 5 distinct outlines: each with Core Paradox, Key Quotes, Transformation Arc, Core Problems, Key Examples, Reader Objections, Aspirational Statement, Actionable Steps, Big Idea, Memorable Closing Insight.
+- Use second-person, imperatives, absolutes, concrete timeframes, and opposing pairs.
+- Output all 5 at once; prioritize depth and resonance.`;
+      const ref = refBlock(v);
+      return [preface, blocks, ref].filter(Boolean).join('\n\n').trim();
+    }
+  }
+];
+
+/* -------------- Utility Functions -------------- */
+function clip(s, n){ return (s||'').length>n ? (s.slice(0,n-1)+'…') : (s||''); }
+function oneLine(s){ return (s||'').replace(/\s+/g,' ').trim() || '(Pending)'; }
+function refBlock(v){
+  const parts = [];
+  if (v.refLink) parts.push(`Reference Link\n${v.refLink.trim()}`);
+  if (v.refText) parts.push(`Reference Excerpts\n${v.refText.trim()}`);
+  return parts.length ? parts.join('\n\n') : '';
+}
+function makeOutlines(src){
+  // Split into sentences, pick themes, generate 5 outlines
+  const sents = src.split(/(?<=[.!?])\s+/).filter(Boolean).slice(0,12);
+  const seeds = sents.length ? sents : [
+    'The paradox is where new leverage hides.',
+    'Isolation clarifies vision faster than advice.',
+    'Small daily constraints produce outsized freedom.',
+    'Destruction precedes reinvention more often than planning.',
+    'Restraint is a creative accelerant.'
+  ];
+  const outlines = [];
+  for (let i=0;i<5;i++){
+    const theme = seeds[i % seeds.length] || seeds[0];
+    outlines.push(
+`POST OUTLINE ${i+1}:
+• Core Paradox: ${theme}
+  - Rephrase: ${theme.replace(/\.$/,'')}
+  - Shorter: ${clip(theme,48)}
+• Key Quotes:
+  - "${clip(theme,96)}"
+  - "${clip(seeds[(i+1)%seeds.length]||theme,96)}"
+• Transformation Arc: Challenge → Revelation → Transcendence.
+• Core Problems:
+  - Drifting goals
+  - Overfitting to advice
+  - Avoidance of necessary resets
+• Key Examples:
+  - 30-day constraint leading to clarity
+  - 4–6 week isolation to reset habits
+  - Burn-and-rebuild sprint for focus
+• Reader Objections:
+  - "This seems extreme"
+  - "What if I lose progress?"
+  - "I don’t have time"
+• Aspirational Statement: Become precise under pressure; build identity through deliberate constraints.
+• Actionable Steps:
+  - Reset 4–6 weeks with a single-focus constraint
+  - Remove non-essential inputs for 14 days
+  - Name the new operating principle
+• Big Idea: Subtractive cycles create momentum faster than additive plans.
+• Memorable Closing Insight: Beauty starts with a blank slate.`
+    );
+  }
+  return outlines.join('\n\n');
+}
+
+/* -------------- Render UI -------------- */
+const root = document.getElementById('tools-root');
+const tabs = document.getElementById('tabs');
+
+function makeInput(ctrl, toolId){
+  const id = `${toolId}-${ctrl.key}`;
+  const wrap = document.createElement('div');
+  wrap.className = 'card';
+  const label = document.createElement('label');
+  label.setAttribute('for', id);
+  label.textContent = ctrl.label;
+  const input = (ctrl.type==='textarea') ? document.createElement('textarea') : document.createElement('input');
+  if (ctrl.type!=='textarea') input.type = ctrl.type;
+  input.placeholder = ctrl.placeholder || '';
+  input.id = id;
+  input.value = loadField(toolId, ctrl.key);
+  input.addEventListener('input', ()=>saveField(toolId, ctrl.key, input.value));
+  wrap.append(label, input);
+  return wrap;
+}
+
+function renderTool(tool){
+  const section = document.createElement('section');
+  section.className = 'tool';
+  section.id = tool.id;
+  // header card
+  const head = document.createElement('div');
+  head.className='card';
+  head.innerHTML = `<div class="row">
+    <div class="col">
+      <div class="pill">Tool</div>
+      <h2 style="margin:6px 0 4px">${tool.title}</h2>
+      <div class="sub">${tool.intro}</div>
+    </div>
+    <div class="col">
+      <details>
+        <summary>Advanced</summary>
+        <div class="hint">Paste links or content in the fields below. Outputs render on the right. Copy buttons included.</div>
+      </details>
+    </div>
+  </div>`;
+  section.appendChild(head);
+
+  // inputs + outputs
+  const io = document.createElement('div');
+  io.className = 'row';
+  const left = document.createElement('div'); left.className='col';
+  const right = document.createElement('div'); right.className='col';
+  const stack = document.createElement('div'); stack.className='stack';
+
+  // add inputs
+  (tool.inputs||[]).forEach(ctrl=> left.appendChild(makeInput(ctrl, tool.id)));
+
+  // controls
+  const genBtn = document.createElement('button'); genBtn.className='btn'; genBtn.textContent='Generate';
+  const copyBtn = document.createElement('button'); copyBtn.className='btn secondary'; copyBtn.textContent='Copy Output';
+  const clearBtn = document.createElement('button'); clearBtn.className='btn ghost'; clearBtn.textContent='Clear Output';
+
+  stack.append(genBtn, copyBtn, clearBtn);
+  left.appendChild(stack);
+
+  const out = document.createElement('div'); out.className='out';
+  out.id = `${tool.id}-out`;
+
+  right.appendChild(out);
+
+  io.append(left, right);
+  section.appendChild(io);
+
+  // behavior
+  genBtn.addEventListener('click', ()=>{
+    const values = {};
+    (tool.inputs||[]).forEach(ctrl=>{
+      const el = document.getElementById(`${tool.id}-${ctrl.key}`);
+      values[ctrl.key] = el ? el.value : '';
+    });
+    const text = tool.generate(values) || '';
+    out.textContent = text;
+    saveField(tool.id, '__output__', text);
+  });
+  copyBtn.addEventListener('click', async ()=>{
+    await navigator.clipboard.writeText(out.textContent||'');
+    toast('Copied');
+  });
+  clearBtn.addEventListener('click', ()=>{
+    out.textContent = '';
+    saveField(tool.id, '__output__', '');
+    toast('Cleared');
+  });
+
+  // restore output
+  const saved = loadField(tool.id, '__output__');
+  if (saved) out.textContent = saved;
+
+  return section;
+}
+
+function renderTabs(){
+  TOOLS.forEach((t,i)=>{
+    const btn = document.createElement('button');
+    btn.className = 'tab' + (i===0?' active':'');
+    btn.textContent = t.title;
+    btn.addEventListener('click', ()=>activate(t.id));
+    tabs.appendChild(btn);
+  });
+}
+
+function renderTools(){
+  TOOLS.forEach((t,i)=> {
+    const sec = renderTool(t);
+    if (i===0) sec.classList.add('active');
+    root.appendChild(sec);
+  });
+}
+
+function activate(id){
+  document.querySelectorAll('.tab').forEach((b,i)=>{
+    b.classList.toggle('active', TOOLS[i].id===id);
+  });
+  document.querySelectorAll('section.tool').forEach(s=>{
+    s.classList.toggle('active', s.id===id);
+  });
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* -------------- Storage & UX -------------- */
+function saveField(toolId, key, val){
+  const all = JSON.parse(localStorage.getItem('promptToolkit')||'{}');
+  all[toolId] = all[toolId] || {};
+  all[toolId][key] = val;
+  localStorage.setItem('promptToolkit', JSON.stringify(all));
+}
+function loadField(toolId, key){
+  const all = JSON.parse(localStorage.getItem('promptToolkit')||'{}');
+  return (all[toolId] && all[toolId][key]) || '';
+}
+function toast(msg){
+  const el = document.createElement('div');
+  el.textContent = msg;
+  el.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);padding:8px 12px;background:#0b0f15;border:1px solid var(--muted);border-radius:10px;color:var(--text);z-index:99';
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(), 1200);
+}
+
+/* -------------- Init -------------- */
+renderTabs();
+renderTools();
+</script>
+</body>
+</html>
